@@ -1,5 +1,5 @@
 import {createConversation, getConversations, logout, getMessages, sendMessage, deleteConversation, renameConversation, ApiError, generateTitle} from "../services/api";
-import {useState, useEffect, type SubmitEvent, useRef} from "react";
+import {useState, useEffect, type SubmitEvent, useRef, type ChangeEvent} from "react";
 import ReactMarkdown from 'react-markdown';
 import {useParams, useNavigate} from 'react-router';
 import remarkGfm from 'remark-gfm';
@@ -34,6 +34,8 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
     //const [messages, setMessages] = useState<Message[]>([]);
     const [messagesByConversationId, setMessagesByConversationId] = useState<Record<string, Message[]>>({});
     const [inputMessage, setInputMessage] = useState('');
+    const [selectedImage, setSelectedImage] = useState<File | null>(null);
+    const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null)
     const [openMenuId, setOpenMenuId] = useState<string | null>(null); 
     const [newTitle, setNewTile] = useState('');
     const [isRenameModelOpen, setIsRenameModelOpen] = useState(false);
@@ -499,6 +501,40 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
 
     }, [error])
 
+    // Handle choose image
+    function handleChooseImage(event : ChangeEvent<HTMLInputElement>){
+        const input = event.currentTarget;
+        const file = input.files?.[0];
+
+        if(!file) return;
+        input.value = ""
+
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"]
+        if(!allowedTypes.includes(file.type)){
+            setError("Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP");
+            return;
+        }
+
+        if(file.size > 5 * 1024 * 1024){
+            setError("File ảnh không được lớn hơn 5 MB");
+            return;
+        }
+
+        setSelectedImage(file);
+
+    }   
+
+    // Show image preview url
+    useEffect(() => {
+        if(!selectedImage){
+            setImagePreviewUrl(null);
+            return;
+        }
+        const objectUrl = URL.createObjectURL(selectedImage);
+        setImagePreviewUrl(objectUrl);
+
+        return () => URL.revokeObjectURL(objectUrl);
+    }, [selectedImage])
 
     return (
         <main className="flex h-screen bg-[#0f172a] text-white">
@@ -665,7 +701,54 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
                 onSubmit={handleSendMessages}
                 className="bg-slate-900/80 p-3"
                 >
-                <div className={`mx-auto flex w-full max-w-3xl rounded-3xl border border-slate-600 bg-slate-800 px-3 py-2 focus-within:border-blue-500 ${isMultilineInput ? "flex-col" : "flex-row items-end gap-2"}`}>
+                <div className="mx-auto flex w-full max-w-3xl flex-wrap items-end gap-2 rounded-3xl border border-slate-600 bg-slate-800 px-3 py-2 focus-within:border-blue-500">
+                    <div className={`flex items-center gap-2 ${isMultilineInput ? "order-2" : "order-1"}`}>
+                        <label
+                            htmlFor="chat-image-upload"
+                            aria-label="Đính kèm ảnh"
+                            title="Đính kèm ảnh"
+                            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-300 hover:bg-slate-700"
+                        >
+                            <svg
+                                aria-hidden="true"
+                                viewBox="0 0 24 24"
+                                className="h-5 w-5"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                            >
+                                <path d="M12 5v14M5 12h14" />
+                            </svg>
+                        </label>
+
+                        <input
+                            id="chat-image-upload"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="sr-only"
+                            onChange={handleChooseImage}
+                        />
+                    </div>
+                    {selectedImage && imagePreviewUrl && (
+                        <div className="order-0 basis-full">
+                            <div className="relative h-20 w-24 overflow-hidden rounded-xl border border-slate-600">
+                                <img
+                                    src={imagePreviewUrl}
+                                    alt={selectedImage.name}
+                                    className="h-full w-full object-cover"
+                                />
+                                <button 
+                                    type="button"
+                                    onClick={() => setSelectedImage(null)}
+                                    aria-label="Gỡ ảnh đã chọn"
+                                    className="absolute right-1 top-1 rounded-full bg-black/70 px-2 py-1 text-xs text-white hover:bg-black"
+                                >
+                                    X
+                                </button>
+                            </div>
+                        </div>
+                    )}
                     <textarea
                         rows={1}
                         onKeyDown={(event) => {
@@ -677,11 +760,12 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
                         ref={messageInputRef}
                         value={inputMessage}
                         placeholder="Nhập tin nhắn..."
-                        className={`min-w-0 resize-none bg-transparent px-2 py-2 text-[15px] leading-5 text-white outline-none placeholder:text-slate-400 ${isMultilineInput ? "w-full" : "flex-1"}`}
-                        disabled={isLoading}
+                        className={`min-w-0 resize-none bg-transparent px-2 py-2 text-[15px] leading-5 text-white outline-none placeholder:text-slate-400 ${
+                            isMultilineInput ? "order-1 basis-full" : "order-2 flex-1"
+                        }`}                        disabled={isLoading}
                         onChange={(event) => setInputMessage(event.target.value)}
                     />
-                    <div className={`flex justify-end ${isMultilineInput ? "w-full pt-2" : ""}`}>
+                    <div className="order-3 ml-auto flex items-center">
                     {isLoading ? (
                         <button
                             key="stop"
@@ -721,6 +805,7 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
                             </svg>
                         </button>
                     )}
+                   
                     </div>
                 </div>
                 </form>

@@ -3,3 +3,6 @@ flask-sqlalchemy
 flask
 sqlalchemy
 PyJWT
+Flask-Migrate
+Flask-CORS
+google-genai
