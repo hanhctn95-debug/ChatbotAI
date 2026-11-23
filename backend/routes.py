@@ -138,6 +138,7 @@ def logout():
         if not refresh_token_obj:
             return jsonify({"error" : "Refresh token is invalid"}), 401
         refresh_token_obj.revoked_at = datetime.now(timezone.utc)
+        db.session.commit()
         resp = make_response(jsonify({"message" : "Logged out"}), 200)
         resp.delete_cookie("refresh_token", httponly=True, samesite="Lax")
         return resp
