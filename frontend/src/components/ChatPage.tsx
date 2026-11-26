@@ -37,7 +37,6 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
     const [inputMessage, setInputMessage] = useState('');
     const messageImageUrlRef = useRef<string[]>([]);
     const [selectedImage, setSelectedImage] = useState<File | null>(null);
-    const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false)
     const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null)
     const [imageViewerUrl, setImageViewerUrl] = useState <string | null>()
     const [openMenuId, setOpenMenuId] = useState<string | null>(null); 
@@ -890,7 +889,7 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
                 aria-modal="true"
                 aria-label="Xem ảnh"
                 className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-6"
-                onClick={() => setIsImagePreviewOpen(false)}
+                onClick={() => setImageViewerUrl(null)}
             >
                 <button
                     type="button"
