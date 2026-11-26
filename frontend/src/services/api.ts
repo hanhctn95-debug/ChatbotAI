@@ -180,21 +180,27 @@ export const sendMessage = async (
     message: string,
     requestId: string,
     onChunk: (text: string) => void,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    image?: File | null
 ) => {
     const url = `${API.defaults.baseURL}/api/chat/${conversationId}`;
 
-    const doFetch = (token: string | null) =>
-        fetch(url, {
+    const doFetch = (token: string | null) => {
+        const formData = new FormData();
+        formData.append("request_id", requestId);
+        formData.append("message", message)
+
+        if(image) formData.append("image", image);
+        return fetch(url, {
             method: 'POST',
             credentials: 'include',
             headers: {
-                'Content-Type': 'application/json',
                 ...(token && { Authorization: `Bearer ${token}` }),
             },
-            body: JSON.stringify({ message, request_id: requestId }),
+            body: formData,
             signal,
         });
+    }
 
     let res = await doFetch(localStorage.getItem('access_token'));  
 

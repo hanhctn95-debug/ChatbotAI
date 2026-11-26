@@ -16,6 +16,7 @@ type Message = {
     incomplete?: boolean;
     retrying?: boolean;
     requestId?: string;
+    imagePreviewUrl?: string;
 }
 
 type ChatPageProps = {
@@ -34,8 +35,11 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
     //const [messages, setMessages] = useState<Message[]>([]);
     const [messagesByConversationId, setMessagesByConversationId] = useState<Record<string, Message[]>>({});
     const [inputMessage, setInputMessage] = useState('');
+    const messageImageUrlRef = useRef<string[]>([]);
     const [selectedImage, setSelectedImage] = useState<File | null>(null);
+    const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false)
     const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null)
+    const [imageViewerUrl, setImageViewerUrl] = useState <string | null>()
     const [openMenuId, setOpenMenuId] = useState<string | null>(null); 
     const [newTitle, setNewTile] = useState('');
     const [isRenameModelOpen, setIsRenameModelOpen] = useState(false);
@@ -216,11 +220,12 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
     // Handle send messages
     async function handleSendMessages(event: SubmitEvent<HTMLElement>){
         event.preventDefault();
-        if (!inputMessage.trim()) return;
+        if (!inputMessage.trim() && !selectedImage) return;
 
         let targetConversationId = selectedConversationId;
         const isNewConversation = !targetConversationId;
         const userMessage = inputMessage;
+        const imageToSend = selectedImage;
         setInputMessage('');
         setIsLoading(true);
         // Give each new send a unique ID; retries reuse the ID stored on its assistant message.
@@ -245,11 +250,16 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
                 atBottom: true,
             };
 
+            const messageImagePreviewUrl = imageToSend ? URL.createObjectURL(imageToSend) : undefined;
+            if(messageImagePreviewUrl){
+                messageImageUrlRef.current.push(messageImagePreviewUrl);
+            }
+
             setMessagesByConversationId((prev) => {
                 const updated = prev[targetConversationId] ? [...prev[targetConversationId]] : [];
                 return { ...prev, [targetConversationId]:
                     [...updated, 
-                    {role: "user", content: userMessage},
+                    {role: "user", content: userMessage, imagePreviewUrl: messageImagePreviewUrl},
                     {role: "assistant", content: "", requestId}]
                 };
         });
@@ -275,6 +285,8 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
                     setError("Lỗi sinh tiêu đề cuộc trò truyện")
                 })
             }
+
+            setSelectedImage(null);
             await sendMessage(targetConversationId, userMessage, requestId, (chunk) => {
                 setMessagesByConversationId((prev) => {
                     const updated = [...prev[targetConversationId]];
@@ -282,7 +294,7 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
                     updated[updated.length - 1] = { ...last, content: last.content + chunk };
                     return {...prev, [targetConversationId]: updated};
                 });
-            }, abortController.signal);
+            }, abortController.signal, imageToSend);
         }catch(error){
             if (abortController.signal.aborted) {
                 removeRequestMessages(targetConversationId, requestId);
@@ -380,7 +392,7 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
                                 return { ...prev, [selectedConversationId]: updated};
                             }
                             );
-                        }, abortController.signal
+                        }, abortController.signal, selectedImage
                     );
                     // sendMessage resolves only after the SSE done event arrives.
                     setMessagesByConversationId((prev) => {
@@ -536,6 +548,10 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
         return () => URL.revokeObjectURL(objectUrl);
     }, [selectedImage])
 
+    useEffect(() => {
+        return () => {messageImageUrlRef.current.forEach((url) => URL.revokeObjectURL(url))}
+    }, [])
+
     return (
         <main className="flex h-screen bg-[#0f172a] text-white">
             {error && (
@@ -644,13 +660,32 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
                             <div
                                 className={
                                     isUser
-                                        ? "ml-auto w-fit max-w-[75%] rounded-2xl rounded-br-md bg-blue-600 px-4 py-3 text-sm leading-7 text-white shadow-sm"
+                                        ? "ml-auto flex max-w-[75%] flex-col items-end gap-2"
                                         : "w-full text-sm leading-7 text-slate-100"
                                 }
                             >
-                                <div className="prose prose-invert max-w-none [&>p]:my-0">
-                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
-                                </div>
+                                {isUser && msg.imagePreviewUrl && (
+                                    <div className="h-20 w-24 overflow-hidden rounded-xl border border-slate-600">
+                                        <img
+                                            src={msg.imagePreviewUrl}
+                                            alt="Ảnh đính kèm"
+                                            className="h-full w-full cursor-zoom-in object-cover"
+                                            onClick={() => setImageViewerUrl(msg.imagePreviewUrl ?? null)}
+                                        />
+                                    </div>
+                                )}
+                                {(!isUser || msg.content.trim()) && (
+                                    <div className={isUser
+                                        ? "w-fit rounded-2xl rounded-br-md bg-blue-600 px-4 py-3 text-sm leading-7 text-white shadow-sm"
+                                        : "w-full"
+                                    }>
+                                        <div className="prose prose-invert max-w-none [&>p]:my-0">
+                                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                                        </div>
+                                    </div>
+                                )}
+
+
                                 {/* Show retry controls only for incomplete replies. */}
                                 {(msg.incomplete || msg.retrying) && (
                                     <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -728,6 +763,7 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
                             accept="image/jpeg,image/png,image/webp"
                             className="sr-only"
                             onChange={handleChooseImage}
+                            disabled={isLoading}
                         />
                     </div>
                     {selectedImage && imagePreviewUrl && (
@@ -737,6 +773,7 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
                                     src={imagePreviewUrl}
                                     alt={selectedImage.name}
                                     className="h-full w-full object-cover"
+                                    onClick={() => setImageViewerUrl(imagePreviewUrl)}
                                 />
                                 <button 
                                     type="button"
@@ -786,7 +823,7 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
                         <button
                             key="send"
                             type="submit"
-                            disabled={!inputMessage.trim()}
+                            disabled={!inputMessage.trim() && !selectedImage}
                             aria-label="Gửi tin nhắn"
                             title="Gửi"
                             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-slate-900 hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40"
@@ -847,6 +884,31 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
                     </div>
                 </div>
             )}
+        {imageViewerUrl && (
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Xem ảnh"
+                className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-6"
+                onClick={() => setIsImagePreviewOpen(false)}
+            >
+                <button
+                    type="button"
+                    aria-label="Đóng ảnh"
+                    className="absolute right-5 top-5 rounded-full bg-slate-800 px-3 py-2 text-white hover:bg-slate-700"
+                    onClick={() => setImageViewerUrl(null)}
+                >
+                    X
+                </button>
+
+                <img
+                    src={imageViewerUrl}
+                    alt={selectedImage?.name ?? "Ảnh đã chọn"}
+                    className="max-h-[85vh] max-w-[90vw] rounded-lg object-contain"
+                    onClick={(event) => event.stopPropagation()}
+                />
+            </div>
+        )}
         </main>
     )
 }

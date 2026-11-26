@@ -13,6 +13,7 @@ import secrets
 import hashlib
 from uuid import uuid4, UUID
 import json
+from google.genai import types
 
 load_dotenv()
 api_key = os.getenv("GEMINI_API_KEY")
@@ -368,14 +369,40 @@ def chat(conversation_id):
     except Exception as e:
         db.session.rollback()
         return jsonify({"error": str(e)}), 500
-    
-    data = request.get_json() or {}
-    message = data.get("message")
-    request_id = data.get("request_id")
 
-    # Check required fields
-    if not isinstance(message, str) or not message.strip():
-        return jsonify({"error" : "missing required field: message"}), 400
+    data = request.form
+    message = data.get("message", "")
+    request_id = data.get("request_id")
+    image_file = request.files.get("image")
+
+    if not message.strip() and image_file is None:
+        return jsonify({"error": "A message or image is required"}), 400
+
+    image_part = None
+
+    if image_file is not None:
+        allowed_types = {"image/jpeg", "image/png", "image/webp"}
+
+        if image_file.mimetype not in allowed_types:
+            return jsonify({"error": "Unsupported image type"}), 400
+
+        max_image_size = 5 * 1024 * 1024
+        image_bytes = image_file.stream.read(max_image_size + 1)
+
+        if len(image_bytes) > max_image_size:
+            return jsonify({"error": "Image must be 5 MB or smaller"}), 413
+
+        if not image_bytes:
+            return jsonify({"error": "Image is empty"}), 400
+
+        image_part = types.Part.from_bytes(
+            data=image_bytes,
+            mime_type=image_file.mimetype,
+        )
+
+    if not message.strip():
+        message = "Hãy mô tả bức ảnh"
+
     if not isinstance(request_id, str):
         return jsonify({"error" : "missing required field: request_id"}), 400
     try:
@@ -507,7 +534,14 @@ def chat(conversation_id):
         for msg in recent_message:
             gemini_role = "user" if msg.role == "user" else "model"
             contents.append({"role" : gemini_role, "parts": [{"text" : msg.content}]})
-        contents.append({"role" : "user", "parts" : [{"text" : message}]})
+        user_parts = [{"text": message}]
+        if image_part is not None:
+            user_parts.append(image_part)
+        contents.append({
+            "role" : "user",
+            "parts" : user_parts
+        })
+    
         db.session.remove()
     except Exception as e:
         db.session.rollback()
