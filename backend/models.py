@@ -1,6 +1,6 @@
 from uuid import uuid4
 from sqlalchemy.orm import mapped_column, Mapped, relationship
-from sqlalchemy import DateTime, func, ForeignKey, String ,Text, UniqueConstraint, Integer
+from sqlalchemy import DateTime, func, ForeignKey, String ,Text, UniqueConstraint
 from datetime import datetime
 from backend.extensions import db
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -69,7 +69,6 @@ class Message(db.Model):
     )
     request_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     conversation = relationship("Conversation", back_populates="messages")
-    attachments = relationship("Attachment", back_populates="message", cascade="all, delete-orphan")
 
     def to_dict(self):
         return {
@@ -119,19 +118,3 @@ class ChatRequest(db.Model):
         nullable=False,
     )
 
-
-class Attachment(db.Model):
-    __tablename__ = "attachments"
-
-    id: Mapped[str] = mapped_column(String(36), default=lambda: str(uuid4()), primary_key=True)
-    storage_key: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
-    original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
-    mime_type: Mapped[str] = mapped_column(String(255), nullable=False)
-    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
-    message_id: Mapped[str] = mapped_column(
-        String(36),
-        ForeignKey("messages.id"),
-        nullable=False
-    )
-
-    message = relationship("Message", back_populates="attachments")
