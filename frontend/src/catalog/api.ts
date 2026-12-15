@@ -1,4 +1,4 @@
-import { API } from '../services/api';
+import { API } from '../shared/http';
 
 export type Category = {
   id: string;

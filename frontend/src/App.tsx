@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import AuthPage from './components/AuthPage';
-import ChatPage from './components/ChatPage';
+import AuthPage from './auth/AuthPage';
+import ChatPage from './chat/ChatPage';
 import CatalogPage from './catalog/CatalogPage';
 import { Navigate, Route, Routes } from 'react-router';
 
