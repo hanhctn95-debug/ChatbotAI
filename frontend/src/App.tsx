@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import AuthPage from './auth/AuthPage';
 import ChatPage from './chat/ChatPage';
-import CatalogPage from './catalog/CatalogPage';
+import HomePage from './catalog/HomePage';
+import StoreLayout from './layouts/StoreLayout';
 import { Navigate, Route, Routes } from 'react-router';
 
 function App() {
@@ -19,7 +20,9 @@ function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<CatalogPage />} />
+      <Route path="/" element={<StoreLayout />}>
+        <Route index element={<HomePage />} />
+      </Route>
       <Route path="/chat" element={chat} />
       <Route path="/chat/:conversationId" element={chat} />
       <Route path="*" element={<Navigate to="/" replace />} />
