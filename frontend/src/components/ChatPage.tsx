@@ -1,7 +1,7 @@
 import {createConversation, getConversations, logout, getMessages, sendMessage, deleteConversation, renameConversation, ApiError, generateTitle} from "../services/api";
 import {useState, useEffect, type SubmitEvent, useRef, type ChangeEvent} from "react";
 import ReactMarkdown from 'react-markdown';
-import {useParams, useNavigate} from 'react-router';
+import {Link, useParams, useNavigate} from 'react-router';
 import remarkGfm from 'remark-gfm';
 
 // Define the Conversation type
@@ -570,6 +570,7 @@ function ChatPage({onLogoutSuccess} : ChatPageProps){
                     </div>
             )}
             <aside className="flex flex-col w-64 border-r border-slate-700 p-4">
+                <Link to="/" className="mb-4 text-sm hover:underline">← Cửa hàng</Link>
                 <h2 className="mb-4 text-lg font-semibold">Cuộc trò chuyện</h2>
                 <button
                     onClick={handleCreateNewConversation}

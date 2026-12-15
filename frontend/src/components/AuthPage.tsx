@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useState, type SubmitEvent } from "react";
 import { login, register } from "../services/api";
 
@@ -55,6 +56,7 @@ function AuthPage({onLoginSuccess}: AuthPageProps) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#0f172a] p-6 text-[#e3e3e3]">
       <section className="w-full max-w-md rounded-2xl border border-[#2d2e30] bg-[#1e1f20] p-8">
+        <Link to="/" className="mb-4 inline-block text-sm hover:underline">← Cửa hàng</Link>
         <h1 className="text-2xl font-semibold">{isRegister ? "Đăng ký" : "Đăng nhập"}</h1>
 
         <p className="mt-2 text-sm text-[#999c9e]">

@@ -14,9 +14,6 @@ def create_app():
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///./testdb.db'
     
     db.init_app(app)
-    # Auth and chat routes already import their models.
-    from backend.catalog import models as catalog_models
-
     Migrate(app, db)
 
     app.register_blueprint(auth_bp)
