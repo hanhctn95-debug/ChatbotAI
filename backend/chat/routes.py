@@ -11,8 +11,8 @@ from sqlalchemy import select, update
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from backend.auth.tokens import jwt_required
+from backend.chat.models import ChatRequest, Conversation, Message
 from backend.extensions import db
-from backend.models import ChatRequest, Conversation, Message
 
 load_dotenv()
 api_key = os.getenv("GEMINI_API_KEY")

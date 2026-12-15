@@ -14,8 +14,7 @@ def create_app():
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///./testdb.db'
     
     db.init_app(app)
-    # Register both sets of models before Alembic reads the metadata.
-    from backend import models
+    # Auth and chat routes already import their models.
     from backend.catalog import models as catalog_models
 
     Migrate(app, db)

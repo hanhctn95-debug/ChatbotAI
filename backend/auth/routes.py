@@ -7,9 +7,9 @@ import jwt
 from flask import Blueprint, jsonify, make_response, request
 from sqlalchemy import select, update
 
+from backend.auth.models import RefreshToken, User
 from backend.auth.tokens import jwt_required, secret_key
 from backend.extensions import db
-from backend.models import RefreshToken, User
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api")
 
