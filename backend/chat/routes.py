@@ -1,228 +1,30 @@
-from flask import Blueprint, current_app, jsonify, request, g, make_response, Response, stream_with_context
-from backend.models import Conversation, User, Message, RefreshToken, ChatRequest
-from backend.extensions import db
+import json
+import os
+from datetime import datetime, timezone
+from uuid import UUID
+
+from dotenv import load_dotenv
+from flask import Blueprint, Response, current_app, g, jsonify, request, stream_with_context
+from google import genai
+from google.genai import types
 from sqlalchemy import select, update
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-import os
-from dotenv import load_dotenv
-from google import genai
-import jwt
-from functools import wraps
-from datetime import datetime, timedelta, timezone
-import secrets
-import hashlib
-from uuid import uuid4, UUID
-import json
-from google.genai import types
+
+from backend.auth.tokens import jwt_required
+from backend.extensions import db
+from backend.models import ChatRequest, Conversation, Message
 
 load_dotenv()
 api_key = os.getenv("GEMINI_API_KEY")
-secret_key = os.getenv("JWT_SECRET_KEY")
-api_bp = Blueprint("conversation", __name__, url_prefix="/api")
+chat_bp = Blueprint("chat", __name__, url_prefix="/api")
+
 
 def get_client_gemini():
     return genai.Client(api_key=api_key)
 
 
-#======ACCOUNT AND AUTH======
-# Login
-@api_bp.route('/login', methods=["POST"])
-def login():
-    # Check fields
-    data = request.get_json() or {}
-    email = data.get("email")
-    password = data.get("password")
-    if not data or not email or not password:
-        return jsonify({"error" : "missing required field"}), 400
-
-    stmt = select(User).where(User.email == email)
-    user = db.session.scalar(stmt)
-    if not user:
-        return jsonify({"error" : "Invalid credentials"}), 401
-    if not user.check_password(password):
-        return jsonify({"error" : "Invalid credentials"}), 401
-
-    #  Create access token
-    payload = {
-        "sub" : user.id,
-        "exp" : datetime.now(timezone.utc) + timedelta(minutes=30)
-    }
-
-    # Create refresh token
-    refresh_token = secrets.token_urlsafe(32)
-    new_refresh_token = RefreshToken(
-        user_id = user.id,
-        token_hash = hashlib.sha256(refresh_token.encode()).hexdigest(),
-        expires_at = datetime.now(timezone.utc) + timedelta(days=7),
-        revoked_at = None,
-        family_id = str(uuid4())
-    )
-
-    # Save refresh token to DB
-    try:
-        db.session.add(new_refresh_token)
-        db.session.commit()
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({"error" : str(e)}), 500
-
-    access_token = jwt.encode(payload, secret_key, algorithm='HS256')
-    resp = make_response(jsonify({"access_token" : access_token}), 200)
-    resp.set_cookie(
-        "refresh_token",
-        refresh_token,
-        max_age=7*24*60*60,
-        httponly=True,
-        samesite="Lax",
-    )
-    return resp
-    
-
-# Register
-@api_bp.route('/register', methods=["POST"])
-def register():
-    data = request.get_json() or {}
-    email = data.get("email")
-    password = data.get("password")
-
-    if not data or not email or not password:
-        return jsonify({"error" : "Email and password are required"}), 400
-    stmt = select(User).where(User.email == email)
-    user = db.session.scalar(stmt)
-    if not user:
-        new_user = User(
-            email = email
-        )
-        new_user.set_password(password)
-        try:
-            db.session.add(new_user)
-            db.session.commit()
-            return jsonify({"message" : "registration successful"}), 200
-        except Exception as e:
-            db.session.rollback()
-            return jsonify({"error": str(e)}), 500
-    db.session.rollback()
-    return jsonify({"error" : "Email already exists"}), 409
-    
-
-# Decorator to require JWT authentication
-def jwt_required(f):
-    @wraps(f)
-    def wrapper(*args, **kwargs):
-        parts = request.headers.get("Authorization", "").split()
-        if len(parts) != 2 or parts[0].lower() != "bearer":
-            return jsonify({"error": "Invalid Authorization header"}), 401
-        token = parts[1]
-        try:
-            payload = jwt.decode(token, secret_key, algorithms=["HS256"], options={"require": ["exp", "sub"]})
-        except jwt.ExpiredSignatureError:
-            return jsonify({"error" : "Token has expired"}), 401
-        except jwt.InvalidTokenError:
-            return jsonify({"error" : "Invalid token"}), 401
-        g.user_id = str(payload["sub"])
-        return f(*args, **kwargs)
-    return wrapper
-
-
-# Logout
-@api_bp.route('/logout', methods=["POST"])
-@jwt_required
-def logout():
-    refresh_token = request.cookies.get("refresh_token")
-    if not refresh_token:
-        return jsonify({"error" : "Logged out"}), 200
-    try:
-        token_hash = hashlib.sha256(refresh_token.encode()).hexdigest()
-        stmt = select(RefreshToken).where(RefreshToken.token_hash == token_hash)
-        refresh_token_obj = db.session.scalar(stmt)
-
-        if not refresh_token_obj:
-            return jsonify({"error" : "Refresh token is invalid"}), 401
-        refresh_token_obj.revoked_at = datetime.now(timezone.utc)
-        db.session.commit()
-        resp = make_response(jsonify({"message" : "Logged out"}), 200)
-        resp.delete_cookie("refresh_token", httponly=True, samesite="Lax")
-        return resp
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({"error" : str(e)}), 500
-
-
-# Refresh access token
-@api_bp.route('/refresh', methods=["POST"])
-def refresh():
-    refresh_token = request.cookies.get("refresh_token")
-    if not refresh_token:
-        return jsonify({"error" : "Refresh token is missing"}), 401
-    token_hash = hashlib.sha256(refresh_token.encode()).hexdigest()
-    stmt = select(RefreshToken).where(RefreshToken.token_hash == token_hash)
-    refresh_token_obj = db.session.scalar(stmt)
-
-    if not refresh_token_obj:
-        return jsonify({"error" : "Refresh token is invalid"}), 401
-    
-    if refresh_token_obj.revoked_at is not None:
-        # Revoke all tokens in the same family
-        try:
-            now = datetime.now(timezone.utc)
-            db.session.execute(
-                update(RefreshToken)
-                .where(RefreshToken.family_id == refresh_token_obj.family_id)
-                .values(revoked_at=now)
-            )
-            db.session.commit()
-        except Exception as e:
-            db.session.rollback()
-            return jsonify({"error" : str(e)}), 500
-        resp = make_response(jsonify({"error" : "Refresh token has been revoked"}), 401)
-        resp.delete_cookie("refresh_token", httponly=True, samesite="Lax")
-        return resp
-    
-    if refresh_token_obj.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
-        resp = make_response(jsonify({"error" : "Refresh token has expired"}), 401)
-        resp.delete_cookie("refresh_token", httponly=True, samesite="Lax")
-        return resp
-    
-    refresh_token_obj.revoked_at = datetime.now(timezone.utc)
-    # Create new access token 
-    payload = {
-        "sub" : refresh_token_obj.user_id,
-        "exp" : datetime.now(timezone.utc) + timedelta(minutes=30)
-    }
-    access_token = jwt.encode(payload, secret_key, algorithm='HS256')
-    
-    # Create new refresh token
-    refresh_token = secrets.token_urlsafe(32)
-    new_refresh_token = RefreshToken(
-        user_id = refresh_token_obj.user_id,
-        token_hash = hashlib.sha256(refresh_token.encode()).hexdigest(),
-        expires_at = datetime.now(timezone.utc) + timedelta(days=7),
-        revoked_at = None,
-        family_id = refresh_token_obj.family_id
-    )
-    # Save refresh token to DB
-    try:
-        db.session.add(new_refresh_token)
-        db.session.commit()
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({"error" : str(e)}), 500
-
-    # Create response
-    resp = make_response(jsonify({"access_token" : access_token}), 200)
-    resp.set_cookie(
-        "refresh_token",
-        refresh_token,
-        max_age=7*24*60*60,
-        httponly=True,
-        samesite="Lax",
-    )
-    return resp
-
-
-#=====CONVERSATION=====
 # Get all conversations
-@api_bp.route("/conversations", methods=["GET"])
+@chat_bp.route("/conversations", methods=["GET"])
 @jwt_required
 def get_all_conversations():
     try:
@@ -235,7 +37,7 @@ def get_all_conversations():
 
 
 # Add 1 conversation
-@api_bp.route("/conversations", methods=["POST"])
+@chat_bp.route("/conversations", methods=["POST"])
 @jwt_required
 def add_conversation():
     conv = Conversation(
@@ -252,7 +54,7 @@ def add_conversation():
 
 
 #Generate title
-@api_bp.route("/conversations/generate-title/<string:conversation_id>", methods = ["POST"])
+@chat_bp.route("/conversations/generate-title/<string:conversation_id>", methods = ["POST"])
 @jwt_required
 def generate_title(conversation_id):
     data = request.get_json() or {}
@@ -298,7 +100,7 @@ def generate_title(conversation_id):
 
 
 # Delete one conversation
-@api_bp.route("/conversations/<string:conversation_id>", methods=["DELETE"])
+@chat_bp.route("/conversations/<string:conversation_id>", methods=["DELETE"])
 @jwt_required
 def delete_conversation(conversation_id):
     try:
@@ -316,7 +118,7 @@ def delete_conversation(conversation_id):
 
 
 # Rename conversation
-@api_bp.route("/conversations/<string:conversation_id>", methods=["PATCH"])
+@chat_bp.route("/conversations/<string:conversation_id>", methods=["PATCH"])
 @jwt_required
 def update_title(conversation_id):
     data = request.get_json() or {}
@@ -339,7 +141,7 @@ def update_title(conversation_id):
 
 #=====CHAT=====
 # Get all messages in a conversation
-@api_bp.route("/conversations/<string:conversation_id>/messages", methods=["GET"])
+@chat_bp.route("/conversations/<string:conversation_id>/messages", methods=["GET"])
 @jwt_required
 def get_all_messages(conversation_id):
     conversation = db.session.get(Conversation, conversation_id)
@@ -357,7 +159,7 @@ def get_all_messages(conversation_id):
 
 
 # Process message
-@api_bp.route("/chat/<string:conversation_id>", methods=["POST"])
+@chat_bp.route("/chat/<string:conversation_id>", methods=["POST"])
 @jwt_required
 def chat(conversation_id):
     try:
@@ -541,7 +343,7 @@ def chat(conversation_id):
             "role" : "user",
             "parts" : user_parts
         })
-    
+
         db.session.remove()
     except Exception as e:
         db.session.rollback()
