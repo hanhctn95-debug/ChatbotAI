@@ -1,7 +1,7 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 
-from backend.catalog.schemas import serialize_category
-from backend.catalog.services import list_categories
+from backend.catalog.schemas import serialize_category, serialize_product
+from backend.catalog.services import get_category_by_code, list_categories, list_products
 
 catalog_bp = Blueprint("catalog", __name__, url_prefix="/api")
 
@@ -10,3 +10,29 @@ catalog_bp = Blueprint("catalog", __name__, url_prefix="/api")
 def get_categories():
     categories = list_categories()
     return jsonify({"data": [serialize_category(category) for category in categories]})
+
+
+@catalog_bp.get("/products")
+def get_products():
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 20, type=int)
+    if not 1 <= page <= 2**53 - 1 or not 1 <= per_page <= 100:
+        return jsonify(error="Thông số phân trang không hợp lệ."), 400
+
+    search = request.args.get("search", "").strip()
+    code = request.args.get("category", "").strip()
+    category = get_category_by_code(code) if code else None
+    if code and category is None:
+        return jsonify(error="Không tìm thấy danh mục."), 404
+
+    result = list_products(page, per_page, search, category)
+    return jsonify(
+        data=[serialize_product(product) for product in result.items],
+        category=serialize_category(category) if category else None,
+        pagination={
+            "page": result.page,
+            "per_page": result.per_page,
+            "total": result.total,
+            "pages": result.pages,
+        },
+    )

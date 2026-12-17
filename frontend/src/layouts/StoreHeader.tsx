@@ -29,9 +29,9 @@ export default function StoreHeader() {
       <div className="mx-auto max-w-6xl px-5">
         <div className="relative flex flex-wrap items-center justify-between gap-3 py-4 md:gap-6">
           <Link to="/" className="text-2xl font-bold text-blue-600">
-            TechCTN
+            CTNTech
           </Link>
-          <CategoryMenu />
+          <CategoryMenu />                                                                                                                                                                                                                                                                                                                                                    
           <form
             role="search"
             className="order-last flex w-full overflow-hidden rounded-lg border border-slate-300 focus-within:border-blue-600 md:order-none md:flex-1"
