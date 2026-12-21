@@ -29,7 +29,7 @@ export type ProductPage = {
 };
 
 export async function getProducts(
-  params: { page: number; search: string; category: string },
+  params: { page: number; search: string; category: string , sort: string},
   signal: AbortSignal,
 ) {
   const response = await API.get<ProductPage>('/api/products', { params, signal });

@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify, request
 
 from backend.catalog.schemas import serialize_category, serialize_product
-from backend.catalog.services import get_category_by_code, list_categories, list_products
+from backend.catalog.services import get_category_by_code, list_categories, list_products, PRODUCT_SORT_OPTIONS
 
 catalog_bp = Blueprint("catalog", __name__, url_prefix="/api")
 
@@ -21,11 +21,16 @@ def get_products():
 
     search = request.args.get("search", "").strip()
     code = request.args.get("category", "").strip()
+
+    sort = request.args.get("sort", "").strip()
+    if sort and sort not in PRODUCT_SORT_OPTIONS:
+        return jsonify(error="Tham số sắp xếp không hợp lệ."), 400
+    
     category = get_category_by_code(code) if code else None
     if code and category is None:
         return jsonify(error="Không tìm thấy danh mục."), 404
 
-    result = list_products(page, per_page, search, category)
+    result = list_products(page, per_page, search, category, sort)
     return jsonify(
         data=[serialize_product(product) for product in result.items],
         category=serialize_category(category) if category else None,

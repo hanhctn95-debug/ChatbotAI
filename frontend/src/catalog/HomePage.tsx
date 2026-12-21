@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { ApiError } from '../shared/http';
 import { getProducts, type ProductPage } from './api';
 import ProductCard from './components/ProductCard';
+import ProductSort from './components/ProductSort';
 import Pagination from './components/Pagination';
 
 export default function HomePage() {
@@ -11,21 +12,22 @@ export default function HomePage() {
   const category = params.get('category') ?? '';
   const pageNumber = Number(params.get('page'));
   const page = Number.isSafeInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
+  const sort = params.get('sort') ?? '';
 
-  return <ProductList key={params.toString()} search={search} category={category} page={page} />;
+  return <ProductList key={params.toString()} search={search} category={category} page={page} sort={sort} />;
 }
 
-type ProductFilters = { search: string; category: string; page: number };
+type ProductFilters = { search: string; category: string; page: number , sort: string};
 
-function ProductList({ search, category, page }: ProductFilters) {
+function ProductList({ search, category, page, sort }: ProductFilters) {
   const [result, setResult] = useState<ProductPage | null>(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    window.scrollTo(0, 0);
-    getProducts({ search, category, page }, controller.signal)
+    window.scrollTo(0, 0);  
+    getProducts({ search, category, page, sort}, controller.signal)
       .then((response) => {
         if (!controller.signal.aborted) setResult(response);
       })
@@ -38,7 +40,7 @@ function ProductList({ search, category, page }: ProductFilters) {
         );
       });
     return () => controller.abort();
-  }, [search, category, page, retry]);
+  }, [search, category, page, sort, retry]);
 
   if (error) {
     return (
@@ -65,8 +67,8 @@ function ProductList({ search, category, page }: ProductFilters) {
 
   return (
     <section>
-      <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h1 className="break-words text-xl font-semibold">
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <h1 className="min-w-0 break-words text-xl font-semibold">
           {search
             ? `Kết quả tìm kiếm cho “${search}”`
             : (result.category?.name ?? 'Tất cả sản phẩm')}
@@ -75,10 +77,11 @@ function ProductList({ search, category, page }: ProductFilters) {
           {pagination.total.toLocaleString('vi-VN')} sản phẩm
         </span>
         {(search || category) && (
-          <Link className="ml-auto text-sm text-blue-700 hover:underline" to="/">
+          <Link className="text-sm text-blue-700 hover:underline" to="/">
             Xem tất cả
           </Link>
         )}
+        <ProductSort />
       </div>
       {pagination.total === 0 ? (
         <p role="status">Không tìm thấy sản phẩm phù hợp.</p>
