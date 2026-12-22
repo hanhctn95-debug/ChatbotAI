@@ -1,9 +1,11 @@
 from flask import Flask
-from flask_migrate import Migrate
-from backend.extensions import db
-from backend.routes import api_bp
 from flask_cors import CORS
+from flask_migrate import Migrate
 
+from backend.auth.routes import auth_bp
+from backend.catalog.routes import catalog_bp
+from backend.chat.routes import chat_bp
+from backend.extensions import db
 
 
 def create_app():
@@ -12,8 +14,9 @@ def create_app():
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///./testdb.db'
     
     db.init_app(app)
-    from backend import models
     Migrate(app, db)
 
-    app.register_blueprint(api_bp)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(chat_bp)
+    app.register_blueprint(catalog_bp)
     return app

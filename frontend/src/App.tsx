@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import AuthPage from './components/AuthPage';
-import ChatPage from './components/ChatPage';
+import AuthPage from './auth/AuthPage';
+import ChatPage from './chat/ChatPage';
+import HomePage from './catalog/HomePage';
+import StoreLayout from './layouts/StoreLayout';
 import { Navigate, Route, Routes } from 'react-router';
 
 function App() {
@@ -12,18 +14,20 @@ function App() {
     window.addEventListener('auth:expired', handleExpired);
     return () => window.removeEventListener('auth:expired', handleExpired)
   }, [])
-  if(!token){
-    return (
-      <AuthPage onLoginSuccess={setToken} />
-    )
-    }
-    return(
-      <Routes>
-        <Route path='/chat' element={<ChatPage onLogoutSuccess={setToken}/>}></Route>
-        <Route path='/chat/:conversationId' element={<ChatPage onLogoutSuccess={setToken}/>}></Route>
-        <Route path='*' element={<Navigate to="/chat" replace/>}></Route>
-      </Routes>
-    )
+  const chat = token
+    ? <ChatPage onLogoutSuccess={setToken} />
+    : <AuthPage onLoginSuccess={setToken} />;
+
+  return (
+    <Routes>
+      <Route path="/" element={<StoreLayout />}>
+        <Route index element={<HomePage />} />
+      </Route>
+      <Route path="/chat" element={chat} />
+      <Route path="/chat/:conversationId" element={chat} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
 }
 
 export default App

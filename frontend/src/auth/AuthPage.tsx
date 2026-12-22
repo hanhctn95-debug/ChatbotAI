@@ -1,5 +1,6 @@
+import { Link } from "react-router";
 import { useState, type SubmitEvent } from "react";
-import { login, register } from "../services/api";
+import { login, register } from "./api";
 
 type AuthPageProps = {
   onLoginSuccess: (token: string) => void;
@@ -38,10 +39,10 @@ function AuthPage({onLoginSuccess}: AuthPageProps) {
         localStorage.setItem("access_token", result.access_token);
         onLoginSuccess(result.access_token);
       }
-    }catch (error) {
+    } catch {
       setError("Đã xảy ra lỗi khi xử lý yêu cầu. Vui lòng thử lại sau.");
     }
-  
+
 }
 
   function handleToggleMode(){
@@ -51,10 +52,11 @@ function AuthPage({onLoginSuccess}: AuthPageProps) {
     setError("")
     setConfirmPassword("")
   }
-    
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#0f172a] p-6 text-[#e3e3e3]">
       <section className="w-full max-w-md rounded-2xl border border-[#2d2e30] bg-[#1e1f20] p-8">
+        <Link to="/" className="mb-4 inline-block text-sm hover:underline">← Cửa hàng</Link>
         <h1 className="text-2xl font-semibold">{isRegister ? "Đăng ký" : "Đăng nhập"}</h1>
 
         <p className="mt-2 text-sm text-[#999c9e]">
@@ -72,7 +74,7 @@ function AuthPage({onLoginSuccess}: AuthPageProps) {
             value={email}
             className="w-full rounded-lg border border-[#3a3b3d] bg-[#131314] px-3 py-2 text-sm outline-none focus:border-blue-400"
           />
-          
+
           <label htmlFor="password" className="mb-2 mt-4 block text-sm">
             Mật khẩu
           </label>
@@ -90,19 +92,19 @@ function AuthPage({onLoginSuccess}: AuthPageProps) {
                     <label htmlFor="confirmPassword" className="mb-2 mt-4 block text-sm">
                         Nhâp lại mật khẩu
                     </label>
-                    <input 
+                    <input
                         id="confirmPassword"
                         placeholder="Nhập lại mật khẩu"
                         value={confirmPassword}
                         type="password"
                         onChange={(event) => setConfirmPassword(event.target.value)}
-                        className="w-full rounded-lg border border-[#3a3b3d] bg-[#131314] px-3 py-2 text-sm outline-none focus:border-blue-400"    
+                        className="w-full rounded-lg border border-[#3a3b3d] bg-[#131314] px-3 py-2 text-sm outline-none focus:border-blue-400"
                     />
                 </>
             )
           }
           {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
-          <button type="submit" 
+          <button type="submit"
             className="mt-6 w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500">
             {isRegister ? "Đăng ký" : "Đăng nhập"}
             </button>
