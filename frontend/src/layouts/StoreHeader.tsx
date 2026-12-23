@@ -8,7 +8,7 @@ import {
   Tablet,
   Watch,
 } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useSearchParams, useNavigate } from 'react-router';
 import CategoryMenu from '../catalog/components/CategoryMenu';
 
 const shortcuts = [
@@ -21,8 +21,9 @@ const shortcuts = [
 ];
 
 export default function StoreHeader() {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const search = params.get('search') ?? '';
+  const navigate = useNavigate();
 
   return (
     <header className="border-b border-slate-200">
@@ -38,7 +39,14 @@ export default function StoreHeader() {
             onSubmit={(event) => {
               event.preventDefault();
               const query = new FormData(event.currentTarget).get('search')?.toString().trim();
-              setParams(query ? { search: query } : {});
+
+              if (!query) {
+                navigate('/');
+                return;
+              }
+
+              const newParams = new URLSearchParams({ search: query });
+              navigate(`/?${newParams.toString()}`);
             }}
           >
             <input
