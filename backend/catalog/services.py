@@ -30,3 +30,11 @@ def list_products(page: int, per_page: int, search: str, category: Category | No
     # Use the product ID to break ties and keep pagination stable.
     statement = statement.order_by(order_by, Product.id)
     return db.paginate(statement, page=page, per_page=per_page, error_out=False)
+
+
+def get_product_by_code(product_code: str) -> Product | None:
+    statement = select(Product).where(
+        Product.product_code == product_code,
+        Product.is_active.is_(True)
+    )
+    return db.session.scalar(statement)
