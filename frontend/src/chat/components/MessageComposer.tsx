@@ -87,14 +87,14 @@ export default function MessageComposer({
     }, [selectedImage]);
 
     return (
-        <form onSubmit={onSubmit} className="bg-slate-900/80 p-3">
-            <div className="mx-auto flex w-full max-w-3xl flex-wrap items-end gap-2 rounded-3xl border border-slate-600 bg-slate-800 px-3 py-2 focus-within:border-blue-500">
+        <form onSubmit={onSubmit} className="bg-white p-3">
+            <div className="mx-auto flex w-full max-w-3xl flex-wrap items-end gap-2 rounded-3xl border border-slate-300 bg-white px-3 py-2 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100">
                 <div className={`flex items-center gap-2 ${isMultilineInput ? "order-2" : "order-1"}`}>
                     <label
                         htmlFor="chat-image-upload"
                         aria-label="Đính kèm ảnh"
                         title="Đính kèm ảnh"
-                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-300 hover:bg-slate-700"
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-600 hover:bg-blue-50 hover:text-blue-700"
                     >
                         <svg
                             aria-hidden="true"
@@ -120,7 +120,7 @@ export default function MessageComposer({
                 </div>
                 {selectedImage && imagePreviewUrl && (
                     <div className="order-0 basis-full">
-                        <div className="relative h-20 w-24 overflow-hidden rounded-xl border border-slate-600">
+                        <div className="relative h-20 w-24 overflow-hidden rounded-xl border border-slate-300">
                             <img
                                 src={imagePreviewUrl}
                                 alt={selectedImage.name}
@@ -149,7 +149,7 @@ export default function MessageComposer({
                     ref={messageInputRef}
                     value={inputMessage}
                     placeholder="Nhập tin nhắn..."
-                    className={`min-w-0 resize-none bg-transparent px-2 py-2 text-[15px] leading-5 text-white outline-none placeholder:text-slate-400 ${
+                    className={`min-w-0 resize-none bg-transparent px-2 py-2 text-[15px] leading-5 text-slate-900 outline-none placeholder:text-slate-500 ${
                         isMultilineInput ? "order-1 basis-full" : "order-2 flex-1"
                     }`}
                     disabled={isLoading}
@@ -166,7 +166,7 @@ export default function MessageComposer({
                             }}
                             aria-label="Dừng tạo phản hồi"
                             title="Dừng"
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-slate-900 hover:bg-slate-200"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white hover:bg-blue-700"
                         >
                             <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 fill-current">
                                 <rect x="3" y="3" width="10" height="10" rx="1.5" />
@@ -179,7 +179,7 @@ export default function MessageComposer({
                             disabled={!inputMessage.trim() && !selectedImage}
                             aria-label="Gửi tin nhắn"
                             title="Gửi"
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-slate-900 hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             <svg
                                 aria-hidden="true"

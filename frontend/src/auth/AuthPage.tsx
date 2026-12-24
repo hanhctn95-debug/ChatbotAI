@@ -54,12 +54,12 @@ function AuthPage({onLoginSuccess}: AuthPageProps) {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#0f172a] p-6 text-[#e3e3e3]">
-      <section className="w-full max-w-md rounded-2xl border border-[#2d2e30] bg-[#1e1f20] p-8">
-        <Link to="/" className="mb-4 inline-block text-sm hover:underline">← Cửa hàng</Link>
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-slate-900">
+      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8">
+        <Link to="/" className="mb-4 inline-block text-sm text-blue-700 hover:underline">← Cửa hàng</Link>
         <h1 className="text-2xl font-semibold">{isRegister ? "Đăng ký" : "Đăng nhập"}</h1>
 
-        <p className="mt-2 text-sm text-[#999c9e]">
+        <p className="mt-2 text-sm text-slate-600">
           {isRegister ? "Tạo tài khoản để bắt đầu trò chuyện" : "Đăng nhập để tiếp tục trò chuyện."}
         </p>
         <form className="mt-6" onSubmit={handleSubmit}>
@@ -72,7 +72,7 @@ function AuthPage({onLoginSuccess}: AuthPageProps) {
             placeholder="Nhập email"
             onChange={(event) => setEmail(event.target.value)}
             value={email}
-            className="w-full rounded-lg border border-[#3a3b3d] bg-[#131314] px-3 py-2 text-sm outline-none focus:border-blue-400"
+            className="w-full rounded-lg border border-slate-300 bg-white placeholder:text-slate-500 px-3 py-2 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           />
 
           <label htmlFor="password" className="mb-2 mt-4 block text-sm">
@@ -84,7 +84,7 @@ function AuthPage({onLoginSuccess}: AuthPageProps) {
             placeholder="Nhập mật khẩu"
             onChange={(event) => setPassword(event.target.value)}
             value={password}
-            className="w-full rounded-lg border border-[#3a3b3d] bg-[#131314] px-3 py-2 text-sm outline-none focus:border-blue-400"
+            className="w-full rounded-lg border border-slate-300 bg-white placeholder:text-slate-500 px-3 py-2 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           />
           {
             isRegister && (
@@ -98,21 +98,21 @@ function AuthPage({onLoginSuccess}: AuthPageProps) {
                         value={confirmPassword}
                         type="password"
                         onChange={(event) => setConfirmPassword(event.target.value)}
-                        className="w-full rounded-lg border border-[#3a3b3d] bg-[#131314] px-3 py-2 text-sm outline-none focus:border-blue-400"
+                        className="w-full rounded-lg border border-slate-300 bg-white placeholder:text-slate-500 px-3 py-2 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                     />
                 </>
             )
           }
-          {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+          {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
           <button type="submit"
-            className="mt-6 w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500">
+            className="mt-6 w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700">
             {isRegister ? "Đăng ký" : "Đăng nhập"}
             </button>
         </form>
         <button
             type = "button"
             onClick={handleToggleMode}
-            className="mt-4 w-full text-sm text-blue-300 hover:text-blue-200"
+            className="mt-4 w-full text-sm text-blue-700 hover:underline"
         >
             {isRegister? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Đăng ký"}
         </button>

@@ -29,11 +29,11 @@ export default function MessageList({ messages, isLoading, onRetry, onViewImage 
                                 className={
                                     isUser
                                         ? "ml-auto flex max-w-[75%] flex-col items-end gap-2"
-                                        : "w-full text-sm leading-7 text-slate-100"
+                                        : "w-full text-sm leading-7 text-slate-900"
                                 }
                             >
                                 {isUser && msg.imagePreviewUrl && (
-                                    <div className="h-20 w-24 overflow-hidden rounded-xl border border-slate-600">
+                                    <div className="h-20 w-24 overflow-hidden rounded-xl border border-slate-300">
                                         <img
                                             src={msg.imagePreviewUrl}
                                             alt="Ảnh đính kèm"
@@ -48,11 +48,11 @@ export default function MessageList({ messages, isLoading, onRetry, onViewImage 
                                     <div
                                         className={
                                             isUser
-                                                ? "w-fit rounded-2xl rounded-br-md bg-blue-600 px-4 py-3 text-sm leading-7 text-white shadow-sm"
+                                                ? "w-fit rounded-2xl rounded-br-md bg-blue-50 px-4 py-3 text-sm leading-7 text-slate-900 shadow-sm"
                                                 : "w-full"
                                         }
                                     >
-                                        <div className="prose prose-invert max-w-none [&>p]:my-0">
+                                        <div className="prose prose-slate prose-a:text-blue-700 max-w-none [&>p]:my-0">
                                             <ReactMarkdown remarkPlugins={[remarkGfm]}>
                                                 {msg.content}
                                             </ReactMarkdown>
@@ -64,19 +64,19 @@ export default function MessageList({ messages, isLoading, onRetry, onViewImage 
                                 {(msg.incomplete || msg.retrying) && (
                                     <div className="mt-3 flex flex-wrap items-center gap-2">
                                         {msg.retrying ? (
-                                            <span className="text-xs text-slate-400">
+                                            <span className="text-xs text-slate-600">
                                                 Đang thử lại, vui lòng chờ...
                                             </span>
                                         ) : (
                                             <>
-                                                <span className="text-xs text-slate-400">
+                                                <span className="text-xs text-slate-600">
                                                     Phản hồi chưa hoàn tất
                                                 </span>
                                                 <button
                                                     type="button"
                                                     disabled={isLoading}
                                                     onClick={() => onRetry(index)}
-                                                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-600 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-400 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 px-3 py-1.5 text-xs font-medium text-blue-700 transition-colors hover:border-blue-400 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
                                                     aria-label="Thử lại phản hồi"
                                                 >
                                                     <svg

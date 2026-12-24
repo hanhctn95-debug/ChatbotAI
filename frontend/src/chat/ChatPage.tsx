@@ -466,18 +466,18 @@ function ChatPage({ onLogoutSuccess }: ChatPageProps) {
     }, []);
 
     return (
-        <main className="flex h-screen bg-[#0f172a] text-white">
+        <main className="flex h-screen bg-white text-slate-900">
             {error && (
                 <div
                     role="alert"
-                    className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-lg border border-red-500/40 bg-slate-800 px-4 py-3 text-sm text-red-300 shadow-lg"
+                    className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 shadow-lg"
                 >
                     <span>{error}</span>
                     <button
                         type="button"
                         aria-label="Đóng"
                         onClick={() => setError("")}
-                        className="text-slate-400 hover:text-white"
+                        className="text-red-600 hover:text-red-900"
                     >
                         X
                     </button>
@@ -493,8 +493,8 @@ function ChatPage({ onLogoutSuccess }: ChatPageProps) {
                 onLogout={onLogout}
             />
             <section className="flex flex-1 flex-col">
-                <header className="flex justify-center  p-4">
-                    <h1 className="text-lg font-semibold">CHATBOT</h1>
+                <header className="flex justify-center border-b border-slate-200 p-4">
+                    <h1 className="text-lg font-semibold text-blue-600">CHATBOT</h1>
                 </header>
                 <div
                     className="flex-1 overflow-y-auto px-4 py-6"
