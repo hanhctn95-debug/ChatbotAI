@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 
 from backend.catalog.models import Category, Product
 from backend.extensions import db
@@ -38,3 +38,23 @@ def get_product_by_code(product_code: str) -> Product | None:
         Product.is_active.is_(True)
     )
     return db.session.scalar(statement)
+
+
+def list_related_products(product: Product) -> list[Product]:
+    statement = select(Product).where(
+        Product.is_active.is_(True),
+        Product.category_id == product.category_id,
+        Product.id != product.id,
+    )
+
+    # Keep other brands available when there are fewer than five matches.
+    if product.brand_id is not None:
+        same_brand_first = case((Product.brand_id == product.brand_id, 0), else_=1)
+        statement = statement.order_by(same_brand_first)
+
+    if product.price is not None:
+        price_difference = func.abs(Product.price - product.price)
+        statement = statement.order_by(price_difference.asc().nulls_last())
+
+    statement = statement.order_by(Product.rating_count.desc(), Product.id).limit(5)
+    return list(db.session.scalars(statement))

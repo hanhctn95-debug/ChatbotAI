@@ -10,8 +10,8 @@ export default function ProductCard({ product }: { product: Product }) {
   const { price, original_price: original } = product;
 
   return (
-    <Link to={`/products/${product.product_code}`}>
-      <article className="flex min-w-0 flex-col rounded-lg border border-slate-200 p-3 sm:p-4">
+    <Link to={`/products/${product.product_code}`} className="min-w-0">
+      <article className="flex h-full flex-col rounded-lg border border-slate-200 p-3 hover:border-blue-400 sm:p-4">
         <div className="mb-4 grid aspect-square place-items-center">
           {imageFailed || !product.image_url ? (
             <ImageOff aria-label="Không có ảnh" className="text-slate-400" />

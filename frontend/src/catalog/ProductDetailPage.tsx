@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronRight, ImageOff, ShoppingCart, Star } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { type ProductDetail, getProductDetail } from './api';
+import RelatedProducts from './components/RelatedProducts';
 import { ApiError } from '../shared/http';
 
 const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
@@ -22,6 +23,7 @@ function ProductDetailContent({ productCode }: { productCode: string }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    window.scrollTo(0, 0);
     const controller = new AbortController();
 
     getProductDetail(productCode, controller.signal)
@@ -184,6 +186,7 @@ function ProductDetailContent({ productCode }: { productCode: string }) {
           </section>
         )}
       </div>
+      <RelatedProducts products={product.related_products} />
     </article>
   );
 }

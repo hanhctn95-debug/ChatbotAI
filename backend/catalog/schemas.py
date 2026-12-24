@@ -31,7 +31,7 @@ def serialize_brand(brand: Brand) -> dict[str, str]:
     }
 
 
-def serialize_product_detail(product: Product) -> dict:
+def serialize_product_detail(product: Product, related_products: list[Product]) -> dict:
     return {
         **serialize_product(product),
         "model_name": product.model_name,
@@ -39,5 +39,6 @@ def serialize_product_detail(product: Product) -> dict:
         "specifications": product.specifications,
         "highlights": product.highlights,
         "category": serialize_category(product.category),
-        "brand": serialize_brand(product.brand) if product.brand else None
+        "brand": serialize_brand(product.brand) if product.brand else None,
+        "related_products": [serialize_product(item) for item in related_products],
     }

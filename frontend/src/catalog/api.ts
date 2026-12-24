@@ -36,7 +36,8 @@ export type ProductDetail = Product & {
   specifications: Record<string, string>,
   highlights: string[],
   category: Category,
-  brand: Brand | null
+  brand: Brand | null,
+  related_products: Product[]
 }
 
 

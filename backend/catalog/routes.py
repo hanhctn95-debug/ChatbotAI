@@ -1,7 +1,14 @@
 from flask import Blueprint, jsonify, request
 
 from backend.catalog.schemas import serialize_category, serialize_product, serialize_product_detail
-from backend.catalog.services import get_category_by_code, list_categories, list_products, PRODUCT_SORT_OPTIONS, get_product_by_code
+from backend.catalog.services import (
+    PRODUCT_SORT_OPTIONS,
+    get_category_by_code,
+    get_product_by_code,
+    list_categories,
+    list_products,
+    list_related_products,
+)
 
 catalog_bp = Blueprint("catalog", __name__, url_prefix="/api")
 
@@ -42,9 +49,12 @@ def get_products():
         },
     )
 
+
 @catalog_bp.get("/products/<string:product_code>")
 def get_product_detail(product_code: str):
     product = get_product_by_code(product_code)
-    if(product is None):
+    if product is None:
         return jsonify(error="Not found"), 404
-    return jsonify({"data": serialize_product_detail(product)})
+
+    related_products = list_related_products(product)
+    return jsonify(data=serialize_product_detail(product, related_products))
