@@ -15,18 +15,24 @@ function App() {
     window.addEventListener('auth:expired', handleExpired);
     return () => window.removeEventListener('auth:expired', handleExpired)
   }, [])
+
+  const isLoggedIn = token ? true : false;
   const chat = token
     ? <ChatPage onLogoutSuccess={setToken} />
-    : <AuthPage onLoginSuccess={setToken} />;
+    : <Navigate to="/login" replace />;
 
+  const login = token
+    ? <Navigate to="/" replace />
+    : <AuthPage onLoginSuccess={setToken} />
   return (
     <Routes>
-      <Route path="/" element={<StoreLayout />}>
+      <Route path="/" element={<StoreLayout isLoggedIn={isLoggedIn} onLogoutSuccess={() => setToken(null)} />}>
         <Route index element={<HomePage />} />
         <Route path="products/:productCode" element={<ProductDetailPage/>} />
       </Route>
       <Route path="/chat" element={chat} />
       <Route path="/chat/:conversationId" element={chat} />
+      <Route path="/login" element={login} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

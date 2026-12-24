@@ -6,10 +6,12 @@ import {
   Search,
   Smartphone,
   Tablet,
+  UserRound,
   Watch,
 } from 'lucide-react';
 import { Link, useSearchParams, useNavigate } from 'react-router';
 import CategoryMenu from '../catalog/components/CategoryMenu';
+import AccountMenu from '../auth/AccountMenu';
 
 const shortcuts = [
   { code: '13', name: 'Điện thoại', icon: Smartphone },
@@ -20,16 +22,21 @@ const shortcuts = [
   { code: '46', name: 'Màn hình', icon: Monitor },
 ];
 
-export default function StoreHeader() {
+type StoreHeaderProps = {
+  isLoggedIn: boolean;
+  onLogoutSuccess: () => void;
+};
+
+export default function StoreHeader({ isLoggedIn, onLogoutSuccess }: StoreHeaderProps) {
   const [params] = useSearchParams();
   const search = params.get('search') ?? '';
   const navigate = useNavigate();
 
   return (
     <header className="border-b border-slate-200">
-      <div className="mx-auto max-w-6xl px-5">
-        <div className="relative flex flex-wrap items-center justify-between gap-3 py-4 md:gap-6">
-          <Link to="/" className="text-2xl font-bold text-blue-600">
+      <div className="mx-auto max-w-6xl px-3 sm:px-5">
+        <div className="relative flex flex-wrap items-center justify-between gap-y-3 py-4 sm:gap-x-3 lg:gap-x-6">
+          <Link to="/" className="text-lg font-bold text-blue-600 sm:text-2xl">
             CTNTech
           </Link>
           <CategoryMenu />                                                                                                                                                                                                                                                                                                                                                    
@@ -69,11 +76,22 @@ export default function StoreHeader() {
           <Link
             to="/chat"
             aria-label="Trò chuyện"
-            className="flex items-center gap-2 text-sm font-medium hover:text-blue-700"
+            className="flex size-9 items-center justify-center gap-2 text-sm font-medium hover:text-blue-700 sm:w-auto"
           >
             <MessageCircle size={21} />
             <span className="hidden sm:inline">Trò chuyện</span>
           </Link>
+          {isLoggedIn ? (
+            <AccountMenu onLogoutSuccess={onLogoutSuccess} />
+          ) : (
+            <Link
+              to="/login"
+              className="flex items-center gap-2 rounded-lg p-2 text-sm font-medium text-blue-700 hover:bg-blue-50 sm:px-3"
+            >
+              <UserRound size={21} />
+              <span className="sr-only sm:not-sr-only">Đăng nhập</span>
+            </Link>
+          )}
         </div>
         <nav
           aria-label="Danh mục phổ biến"
